@@ -23,7 +23,6 @@ const dom = {
   heroDayImg: document.getElementById('heroDayImg'),
   hotspotSvg: document.getElementById('hotspotSvg'),
   xrayOverlay: document.getElementById('xrayOverlay'),
-  xrayBanner: document.getElementById('xrayBanner'),
   heroLusterCanvas: document.getElementById('heroLusterCanvas'),
   macroLusterCanvas: document.getElementById('macroLusterCanvas'),
 
@@ -491,7 +490,6 @@ function setXray(active) {
   state.isXray = active;
   dom.body.classList.toggle('is-xray', active);
   dom.xrayOverlay.setAttribute('aria-hidden', String(!active));
-  dom.xrayBanner.setAttribute('aria-hidden', String(!active));
 }
 
 // =========================================================
