@@ -355,8 +355,12 @@ function openMacro(pieceId) {
   const outgoing = state.activeMacroSlot === 'A' ? dom.macroImgA : dom.macroImgB;
   state.activeMacroSlot = state.activeMacroSlot === 'A' ? 'B' : 'A';
 
+  // Snap mirror orientation immediately while hidden (transition: none) so CSS never animates scaleX(1 -> -1)
+  incoming.style.transition = 'none';
   incoming.style.setProperty('--flip-x', piece.flipX ? '-1' : '1');
   incoming.classList.remove('is-active');
+  void incoming.offsetWidth;
+  incoming.style.transition = '';
   incoming.src = piece.macroImage;
   incoming.alt = `${piece.name} 4K 微距特写`;
 
