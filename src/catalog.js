@@ -20,6 +20,8 @@ export const PEARL_CATALOG = [
     description:
       '甄选山下湖单颗大珠径爱迪生紫金珠，自带温润粉金伴色与镜面级金属强光；极简 18K 玫瑰金流线耳扣随步轻曳，勾勒利落现代颈侧轮廓。',
     macroImage: './public/images/macro-earring.jpeg',
+    macroObjectPos: '50% 50%',
+    macroShiftY: 0,
     thumbImage: './public/images/thumbs/earring.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/earring.png',
     cutoutBox: { x: 0.72205883, y: 0.30522877, w: 0.036029413, h: 0.08169935 },
@@ -58,6 +60,8 @@ export const PEARL_CATALOG = [
     description:
       '千挑万选四十余颗高度匹配的山下湖极光正圆淡水珠，颗颗呈现“小灯泡”级冷白透粉晕彩，配以传统手工蚕丝打结与 18K 金雕花扣，贴合锁骨浑然天成。',
     macroImage: './public/images/macro-necklace.jpeg',
+    macroObjectPos: '50% 50%',
+    macroShiftY: 0,
     thumbImage: './public/images/thumbs/necklace.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/necklace.png',
     cutoutBox: { x: 0.6349265, y: 0.4248366, w: 0.13492647, h: 0.1751634 },
@@ -112,6 +116,8 @@ export const PEARL_CATALOG = [
     description:
       '源自山下湖标志性有核养殖技艺，13.5mm 稀缺浓紫爱迪生大珠泛出冷冽孔雀紫金属光；环抱于手工拉丝 18K 金流线缎带之中，点亮午夜蓝礼服襟前锋芒。',
     macroImage: './public/images/macro-brooch.jpeg',
+    macroObjectPos: '50% 50%',
+    macroShiftY: 0,
     thumbImage: './public/images/thumbs/brooch.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/brooch.png',
     cutoutBox: { x: 0.7080882, y: 0.5816994, w: 0.05992647, h: 0.13529412 },
@@ -157,6 +163,9 @@ export const PEARL_CATALOG = [
     description:
       '严选 4–4.5mm 极光级山下湖 Baby 小米珠双圈绕腕，以微距级光泽呈现如碎星流转的轻盈质感，点缀两枚 18K 黄金光珠，单戴清雅、叠戴摩登。',
     macroImage: './public/images/macro-bracelet-baby.jpeg',
+    macroObjectPos: '50% 88%',
+    macroShiftY: -4.8,
+    macroBaseScale: 1.13,
     thumbImage: './public/images/thumbs/bracelet-baby.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/bracelet-baby.png',
     cutoutBox: { x: 0.56985295, y: 0.6379085, w: 0.07794118, h: 0.079738565 },
@@ -200,6 +209,8 @@ export const PEARL_CATALOG = [
     description:
       '每一颗天然巴洛克异形珠皆为自然孤品，自带独一无二的柔波纹理与粉金七彩虹光；搭配 18K 古法麻花 OT 扣，与小米珠手链错落叠戴，尽显不羁艺术张力。',
     macroImage: './public/images/macro-bracelet-baroque.jpeg',
+    macroObjectPos: '50% 58%',
+    macroShiftY: 0,
     thumbImage: './public/images/thumbs/bracelet-baroque.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/bracelet-baroque.png',
     cutoutBox: { x: 0.5779412, y: 0.6797386, w: 0.081985295, h: 0.0882353 },
@@ -245,6 +256,8 @@ export const PEARL_CATALOG = [
     description:
       '12.5mm 臻选香槟金爱迪生正圆大珠，无瑕珠表映出凝脂般的镜面柔光；极细 18K 黄金戒肩密镶微钻托举于指间，举手投足自带从容焦点。',
     macroImage: './public/images/macro-ring.jpeg',
+    macroObjectPos: '50% 34%',
+    macroShiftY: 0,
     thumbImage: './public/images/thumbs/ring.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/ring.png',
     cutoutBox: { x: 0.55, y: 0.39803922, w: 0.041911766, h: 0.05620915 },

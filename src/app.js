@@ -146,7 +146,7 @@ function buildHotspots() {
       }
     });
 
-    // Subtle luminous pearl guide ring (hidden by default unless guides enabled or hovered)
+    // Prominent high-contrast gold-rimmed dual-ripple jeweler's beacon
     const cx = (piece.center.x * 16).toFixed(1);
     const cy = (piece.center.y * 9).toFixed(1);
 
@@ -154,20 +154,34 @@ function buildHotspots() {
     g.setAttribute('class', 'guide-group');
     g.setAttribute('data-guide-id', piece.id);
 
-    const outer = document.createElementNS(svgNS, 'circle');
-    outer.setAttribute('cx', cx);
-    outer.setAttribute('cy', cy);
-    outer.setAttribute('r', '14');
-    outer.setAttribute('class', 'guide-ring-outer');
+    const ripple1 = document.createElementNS(svgNS, 'circle');
+    ripple1.setAttribute('cx', cx);
+    ripple1.setAttribute('cy', cy);
+    ripple1.setAttribute('r', '13');
+    ripple1.setAttribute('class', 'guide-ripple');
 
-    const inner = document.createElementNS(svgNS, 'circle');
-    inner.setAttribute('cx', cx);
-    inner.setAttribute('cy', cy);
-    inner.setAttribute('r', '3.2');
-    inner.setAttribute('class', 'guide-ring-inner');
+    const ripple2 = document.createElementNS(svgNS, 'circle');
+    ripple2.setAttribute('cx', cx);
+    ripple2.setAttribute('cy', cy);
+    ripple2.setAttribute('r', '13');
+    ripple2.setAttribute('class', 'guide-ripple guide-ripple--delay');
 
-    g.appendChild(outer);
-    g.appendChild(inner);
+    const backdrop = document.createElementNS(svgNS, 'circle');
+    backdrop.setAttribute('cx', cx);
+    backdrop.setAttribute('cy', cy);
+    backdrop.setAttribute('r', '11.5');
+    backdrop.setAttribute('class', 'guide-backdrop');
+
+    const core = document.createElementNS(svgNS, 'circle');
+    core.setAttribute('cx', cx);
+    core.setAttribute('cy', cy);
+    core.setAttribute('r', '4.3');
+    core.setAttribute('class', 'guide-core');
+
+    g.appendChild(ripple1);
+    g.appendChild(ripple2);
+    g.appendChild(backdrop);
+    g.appendChild(core);
 
     dom.hotspotSvg.appendChild(poly);
     dom.hotspotSvg.appendChild(g);
@@ -282,6 +296,7 @@ function setHoveredPiece(id) {
 }
 
 let transitionTimers = [];
+let openSeq = 0;
 
 function clearTransitionTimers() {
   transitionTimers.forEach((id) => clearTimeout(id));
@@ -321,6 +336,7 @@ function openMacro(pieceId) {
   if (!piece) return;
 
   clearTransitionTimers();
+  const mySeq = ++openSeq;
 
   const comingFromHero = state.mode === 'hero';
   state.activePieceId = piece.id;
@@ -331,23 +347,44 @@ function openMacro(pieceId) {
   // Neutralize mouse parallax so hero camera lock-on coordinates are exact
   dom.heroParallax.style.transform = 'translate3d(0, 0, 0) scale(1)';
 
-  // Prepare incoming 4K macro buffer (including left-ear horizontal mirror for earring!)
+  // Prepare incoming 4K macro buffer (prevent stale onload & prevent scaleX flip animation)
   const incoming = state.activeMacroSlot === 'A' ? dom.macroImgB : dom.macroImgA;
   const outgoing = state.activeMacroSlot === 'A' ? dom.macroImgA : dom.macroImgB;
   state.activeMacroSlot = state.activeMacroSlot === 'A' ? 'B' : 'A';
 
-  // Snap mirror orientation immediately while hidden (transition: none) so CSS never animates scaleX(1 -> -1)
+  incoming.onload = null;
+  outgoing.onload = null;
+
+  const baseScale = piece.macroBaseScale || 1.0;
+  const shiftY = piece.macroShiftY || 0;
+
   incoming.style.transition = 'none';
   incoming.style.setProperty('--flip-x', piece.flipX ? '-1' : '1');
+  incoming.style.setProperty('--macro-ty', `${shiftY}%`);
+  incoming.style.setProperty('--macro-scale-start', String(baseScale));
+  incoming.style.setProperty('--macro-scale-end', String((baseScale + 0.032).toFixed(3)));
+  incoming.style.objectPosition = piece.macroObjectPos || '50% 50%';
   incoming.classList.remove('is-active');
   void incoming.offsetWidth;
   incoming.style.transition = '';
-  incoming.src = piece.macroImage;
-  incoming.alt = `${piece.name} 4K 微距特写`;
 
   // Stage 1: Hide detail text before reveal
   dom.detailPanel.classList.remove('is-visible');
   dom.macroScrim.classList.remove('is-visible');
+
+  const triggerWhenReady = (callback) => {
+    const safeRun = () => {
+      if (mySeq !== openSeq) return;
+      callback();
+    };
+    incoming.onload = safeRun;
+    incoming.src = piece.macroImage;
+    incoming.alt = `${piece.name} 4K 微距特写`;
+    if (incoming.complete && incoming.naturalWidth > 0 && incoming.getAttribute('src') === piece.macroImage) {
+      incoming.onload = null;
+      safeRun();
+    }
+  };
 
   if (comingFromHero) {
     // STAGE 1 (0ms): Launch cinematic zoom & pan directly onto the clicked pearl
@@ -358,9 +395,10 @@ function openMacro(pieceId) {
     dom.heroFrame.style.transition = 'transform 0.78s cubic-bezier(0.22, 1, 0.36, 1)';
     dom.heroFrame.style.transform = computeHeroCameraTransform(piece);
 
-    const runMacroTakeover = () => {
+    triggerWhenReady(() => {
       // STAGE 2 (~280ms): Crossfade 4K macro right on top of the locked-in zoomed pearl
       const tTakeover = setTimeout(() => {
+        if (mySeq !== openSeq) return;
         state.mode = 'macro';
         dom.body.setAttribute('data-mode', 'macro');
         dom.macroStage.setAttribute('aria-hidden', 'false');
@@ -371,46 +409,39 @@ function openMacro(pieceId) {
 
         // STAGE 3 (~520ms total): Once locked onto product, reveal scrim & stagger editorial info
         const tReveal = setTimeout(() => {
+          if (mySeq !== openSeq) return;
           dom.macroScrim.classList.add('is-visible');
           dom.detailPanel.classList.add('is-visible');
         }, 230);
         transitionTimers.push(tReveal);
       }, 280);
       transitionTimers.push(tTakeover);
-    };
-
-    if (incoming.complete && incoming.naturalWidth > 0) {
-      runMacroTakeover();
-    } else {
-      incoming.onload = runMacroTakeover;
-    }
+    });
   } else {
     // Smooth gallery switch between two macro pieces + silently align hero behind for pull-back!
     state.mode = 'macro';
     dom.heroFrame.style.transition = 'none';
     dom.heroFrame.style.transform = computeHeroCameraTransform(piece);
 
-    const runSwitch = () => {
-      dom.macroStage.setAttribute('data-dock', piece.dock);
-      dom.macroStage.setAttribute('data-scrim', piece.scrim);
-      outgoing.classList.remove('is-active');
-      incoming.classList.add('is-active');
-      lusterEngine.setMode('macro', piece);
-      populateDetailPanel(piece);
+    triggerWhenReady(() => {
+      const tDelay = setTimeout(() => {
+        if (mySeq !== openSeq) return;
+        dom.macroStage.setAttribute('data-dock', piece.dock);
+        dom.macroStage.setAttribute('data-scrim', piece.scrim);
+        outgoing.classList.remove('is-active');
+        incoming.classList.add('is-active');
+        lusterEngine.setMode('macro', piece);
+        populateDetailPanel(piece);
 
-      const tReveal = setTimeout(() => {
-        dom.macroScrim.classList.add('is-visible');
-        dom.detailPanel.classList.add('is-visible');
-      }, 150);
-      transitionTimers.push(tReveal);
-    };
-
-    if (incoming.complete && incoming.naturalWidth > 0) {
-      const tDelay = setTimeout(runSwitch, 90);
+        const tReveal = setTimeout(() => {
+          if (mySeq !== openSeq) return;
+          dom.macroScrim.classList.add('is-visible');
+          dom.detailPanel.classList.add('is-visible');
+        }, 150);
+        transitionTimers.push(tReveal);
+      }, 90);
       transitionTimers.push(tDelay);
-    } else {
-      incoming.onload = runSwitch;
-    }
+    });
   }
 }
 
@@ -440,6 +471,7 @@ function syncAddToBagButton(pieceId) {
 function returnToHero() {
   if (state.mode === 'hero') return;
   clearTransitionTimers();
+  openSeq += 1;
 
   // Reverse Stage 1 (0ms): Gracefully tuck editorial spec panel & scrim first
   dom.detailPanel.classList.remove('is-visible');
