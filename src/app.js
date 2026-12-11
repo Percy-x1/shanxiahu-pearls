@@ -10,7 +10,6 @@ const state = {
   guidesPinned: false,
   isXray: false,
   bagOpen: false,
-  activeMacroSlot: 'A',
   macroOpenedAt: 0,
   bag: loadBag(),
 };
@@ -28,8 +27,7 @@ const dom = {
 
   macroStage: document.getElementById('macroStage'),
   macroScrim: document.getElementById('macroScrim'),
-  macroImgA: document.getElementById('macroImgA'),
-  macroImgB: document.getElementById('macroImgB'),
+  macroGallery: document.getElementById('macroGallery'),
   detailPanel: document.getElementById('detailPanel'),
   detailIndex: document.getElementById('detailIndex'),
   detailCategory: document.getElementById('detailCategory'),
@@ -76,41 +74,55 @@ const lusterEngine = new PearlLusterEngine(
 // =========================================================
 // INITIALIZATION
 // =========================================================
+const macroImgMap = new Map();
+
 function init() {
   buildHotspots();
   buildThumbTray();
+  buildMacroGallery();
   buildXrayOverlay();
   bindEvents();
   renderBag();
   lusterEngine.start();
 
-  // Gentle 3.2-second introductory pulse of guide rings so first-time visitors
+  // Gentle 2.2-second introductory pulse of guide rings so first-time visitors
   // immediately sense all 6 clickable pearls, then restore ultra-clean stage
   dom.hotspotSvg.classList.add('show-guides');
   setTimeout(() => {
     if (!state.guidesPinned) {
       dom.hotspotSvg.classList.remove('show-guides');
     }
-  }, 3200);
-
-  // Preload night hero + all 6 4K macros in the background once day hero loads
-  preloadHighResAssets();
+  }, 2200);
 }
 
-function preloadHighResAssets() {
-  const triggerPreload = () => {
-    const urls = PEARL_CATALOG.map((p) => p.macroImage);
-    urls.forEach((src) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-    });
-  };
-  if (dom.heroDayImg.complete) {
-    setTimeout(triggerPreload, 300);
-  } else {
-    dom.heroDayImg.addEventListener('load', () => setTimeout(triggerPreload, 300), { once: true });
-  }
+/**
+ * Mount one dedicated permanent <img> per piece so switching ← / → never mutates src,
+ * eliminating stale-frame races, re-fetch flashes, and flip artifacts permanently.
+ */
+function buildMacroGallery() {
+  dom.macroGallery.innerHTML = '';
+  macroImgMap.clear();
+
+  PEARL_CATALOG.forEach((piece) => {
+    const img = document.createElement('img');
+    img.className = 'macro-img';
+    img.dataset.macroId = piece.id;
+    img.src = piece.macroImage;
+    img.alt = `${piece.name} 4K 微距特写`;
+    img.draggable = false;
+    img.decoding = 'async';
+
+    const baseScale = piece.macroBaseScale || 1.0;
+    const shiftY = piece.macroShiftY || 0;
+    img.style.setProperty('--flip-x', piece.flipX ? '-1' : '1');
+    img.style.setProperty('--macro-ty', `${shiftY}%`);
+    img.style.setProperty('--macro-scale-start', String(baseScale));
+    img.style.setProperty('--macro-scale-end', String((baseScale + 0.032).toFixed(3)));
+    img.style.objectPosition = piece.macroObjectPos || '50% 50%';
+
+    dom.macroGallery.appendChild(img);
+    macroImgMap.set(piece.id, img);
+  });
 }
 
 // =========================================================
@@ -331,9 +343,16 @@ function computeHeroCameraTransform(piece) {
   return `translate(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${ty.toFixed(1)}px)) scale(${S})`;
 }
 
+function setActiveMacroImage(targetId) {
+  macroImgMap.forEach((img, id) => {
+    img.classList.toggle('is-active', id === targetId);
+  });
+}
+
 function openMacro(pieceId) {
   const piece = PEARL_CATALOG.find((p) => p.id === pieceId);
-  if (!piece) return;
+  const targetImg = macroImgMap.get(pieceId);
+  if (!piece || !targetImg) return;
 
   clearTransitionTimers();
   const mySeq = ++openSeq;
@@ -347,42 +366,19 @@ function openMacro(pieceId) {
   // Neutralize mouse parallax so hero camera lock-on coordinates are exact
   dom.heroParallax.style.transform = 'translate3d(0, 0, 0) scale(1)';
 
-  // Prepare incoming 4K macro buffer (prevent stale onload & prevent scaleX flip animation)
-  const incoming = state.activeMacroSlot === 'A' ? dom.macroImgB : dom.macroImgA;
-  const outgoing = state.activeMacroSlot === 'A' ? dom.macroImgA : dom.macroImgB;
-  state.activeMacroSlot = state.activeMacroSlot === 'A' ? 'B' : 'A';
-
-  incoming.onload = null;
-  outgoing.onload = null;
-
-  const baseScale = piece.macroBaseScale || 1.0;
-  const shiftY = piece.macroShiftY || 0;
-
-  incoming.style.transition = 'none';
-  incoming.style.setProperty('--flip-x', piece.flipX ? '-1' : '1');
-  incoming.style.setProperty('--macro-ty', `${shiftY}%`);
-  incoming.style.setProperty('--macro-scale-start', String(baseScale));
-  incoming.style.setProperty('--macro-scale-end', String((baseScale + 0.032).toFixed(3)));
-  incoming.style.objectPosition = piece.macroObjectPos || '50% 50%';
-  incoming.classList.remove('is-active');
-  void incoming.offsetWidth;
-  incoming.style.transition = '';
-
   // Stage 1: Hide detail text before reveal
   dom.detailPanel.classList.remove('is-visible');
   dom.macroScrim.classList.remove('is-visible');
 
-  const triggerWhenReady = (callback) => {
-    const safeRun = () => {
+  const whenTargetReady = (callback) => {
+    const run = () => {
       if (mySeq !== openSeq) return;
       callback();
     };
-    incoming.onload = safeRun;
-    incoming.src = piece.macroImage;
-    incoming.alt = `${piece.name} 4K 微距特写`;
-    if (incoming.complete && incoming.naturalWidth > 0 && incoming.getAttribute('src') === piece.macroImage) {
-      incoming.onload = null;
-      safeRun();
+    if (targetImg.complete && targetImg.naturalWidth > 0) {
+      run();
+    } else {
+      targetImg.addEventListener('load', run, { once: true });
     }
   };
 
@@ -395,15 +391,14 @@ function openMacro(pieceId) {
     dom.heroFrame.style.transition = 'transform 0.78s cubic-bezier(0.22, 1, 0.36, 1)';
     dom.heroFrame.style.transform = computeHeroCameraTransform(piece);
 
-    triggerWhenReady(() => {
+    whenTargetReady(() => {
       // STAGE 2 (~280ms): Crossfade 4K macro right on top of the locked-in zoomed pearl
       const tTakeover = setTimeout(() => {
         if (mySeq !== openSeq) return;
         state.mode = 'macro';
         dom.body.setAttribute('data-mode', 'macro');
         dom.macroStage.setAttribute('aria-hidden', 'false');
-        outgoing.classList.remove('is-active');
-        incoming.classList.add('is-active');
+        setActiveMacroImage(piece.id);
         lusterEngine.setMode('macro', piece);
         populateDetailPanel(piece);
 
@@ -418,18 +413,17 @@ function openMacro(pieceId) {
       transitionTimers.push(tTakeover);
     });
   } else {
-    // Smooth gallery switch between two macro pieces + silently align hero behind for pull-back!
+    // Instant zero-stale gallery switch between dedicated permanent <img> layers
     state.mode = 'macro';
     dom.heroFrame.style.transition = 'none';
     dom.heroFrame.style.transform = computeHeroCameraTransform(piece);
 
-    triggerWhenReady(() => {
+    whenTargetReady(() => {
       const tDelay = setTimeout(() => {
         if (mySeq !== openSeq) return;
         dom.macroStage.setAttribute('data-dock', piece.dock);
         dom.macroStage.setAttribute('data-scrim', piece.scrim);
-        outgoing.classList.remove('is-active');
-        incoming.classList.add('is-active');
+        setActiveMacroImage(piece.id);
         lusterEngine.setMode('macro', piece);
         populateDetailPanel(piece);
 
@@ -437,9 +431,9 @@ function openMacro(pieceId) {
           if (mySeq !== openSeq) return;
           dom.macroScrim.classList.add('is-visible');
           dom.detailPanel.classList.add('is-visible');
-        }, 150);
+        }, 140);
         transitionTimers.push(tReveal);
-      }, 90);
+      }, 60);
       transitionTimers.push(tDelay);
     });
   }
@@ -482,8 +476,7 @@ function returnToHero() {
     state.mode = 'zooming';
     dom.body.setAttribute('data-mode', 'zooming');
     dom.macroStage.setAttribute('aria-hidden', 'true');
-    dom.macroImgA.classList.remove('is-active');
-    dom.macroImgB.classList.remove('is-active');
+    setActiveMacroImage(null);
     lusterEngine.setMode('hero');
 
     dom.heroFrame.style.transition = 'transform 0.74s cubic-bezier(0.22, 1, 0.36, 1)';
