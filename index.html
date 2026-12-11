@@ -10,7 +10,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400&family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/styles.css?v=4" />
 </head>
-<body data-mode="hero">
+<body data-mode="hero" class="is-loading">
+  <!-- High-Jewelry Opening Preloader Curtain -->
+  <div id="introLoader" class="intro-loader" role="status" aria-live="polite" aria-label="正在加载山下湖珠光集展厅">
+    <div class="intro-loader__inner">
+      <div class="intro-emblem" aria-hidden="true">
+        <svg width="58" height="58" viewBox="0 0 58 58" fill="none">
+          <circle cx="29" cy="29" r="27" stroke="rgba(237, 210, 164, 0.24)" stroke-width="0.9" />
+          <circle class="intro-emblem__arc" cx="29" cy="29" r="27" stroke="#edd2a4" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="52 120" />
+          <circle cx="29" cy="29" r="10.5" fill="url(#pearlOrbGrad)" />
+          <circle cx="25.8" cy="25.4" r="2.8" fill="rgba(255, 255, 255, 0.85)" />
+          <defs>
+            <radialGradient id="pearlOrbGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(25.5 25) rotate(48) scale(16)">
+              <stop offset="0%" stop-color="#fffdf9" />
+              <stop offset="48%" stop-color="#f2e1cf" />
+              <stop offset="100%" stop-color="#b8987a" />
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="intro-loader__cn">山 下 湖 · 珠 光 集</div>
+      <div class="intro-loader__en">ZHUJI SHANXIAHU · FINE PEARLS</div>
+      <div class="intro-loader__track" aria-hidden="true">
+        <div id="introProgressBar" class="intro-loader__bar"></div>
+      </div>
+      <div class="intro-loader__coord">29°47′N · 120°22′E · 浙江诸暨</div>
+    </div>
+  </div>
+
   <div id="app" class="app-shell">
     <!-- Full-bleed Editorial Stage -->
     <main class="stage-viewport" aria-label="诸暨山下湖珍珠互动展台">

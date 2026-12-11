@@ -64,6 +64,170 @@ button:focus-visible {
 }
 
 /* =========================================================
+   HIGH-JEWELRY OPENING PRELOADER CURTAIN
+   ========================================================= */
+.intro-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(62, 43, 31, 0.42) 0%, rgba(20, 14, 10, 0.96) 62%, #130d09 100%);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.78s var(--ease-editorial),
+    visibility 0s linear 0.78s;
+}
+
+.intro-loader.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-loader__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.62s var(--ease-editorial), opacity 0.44s var(--ease-editorial);
+}
+
+.intro-loader.is-leaving .intro-loader__inner {
+  transform: translateY(-14px);
+  opacity: 0;
+}
+
+.intro-emblem {
+  margin-bottom: 24px;
+  filter: drop-shadow(0 0 18px rgba(237, 210, 164, 0.25));
+  animation: introFadeUp 0.7s var(--ease-editorial) both;
+}
+
+.intro-emblem__arc {
+  transform-origin: 29px 29px;
+  animation: emblemOrbit 2.4s linear infinite;
+}
+
+.intro-loader__cn {
+  font-family: var(--font-serif-cn);
+  font-weight: 300;
+  font-size: clamp(22px, 2.2vw, 30px);
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: #fbf7f1;
+  margin-bottom: 8px;
+  animation: introFadeUp 0.75s var(--ease-editorial) 0.08s both;
+}
+
+.intro-loader__en {
+  font-family: var(--font-serif-en);
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgba(237, 210, 164, 0.8);
+  margin-bottom: 28px;
+  animation: introFadeUp 0.75s var(--ease-editorial) 0.14s both;
+}
+
+.intro-loader__track {
+  width: 148px;
+  height: 1px;
+  background: rgba(246, 241, 233, 0.16);
+  overflow: hidden;
+  margin-bottom: 18px;
+  animation: introFadeUp 0.75s var(--ease-editorial) 0.2s both;
+}
+
+.intro-loader__bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(237, 210, 164, 0.35), #f5dcaa, #fffdf9);
+  transform-origin: left center;
+  transform: scaleX(0.08);
+  transition: transform 0.38s var(--ease-editorial);
+}
+
+.intro-loader__coord {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(246, 241, 233, 0.46);
+  animation: introFadeUp 0.75s var(--ease-editorial) 0.26s both;
+}
+
+@keyframes emblemOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Pre-reveal entrance choreography when curtain lifts */
+body.is-loading .stage-frame {
+  transform: translate(-50%, -50%) scale(1.065);
+}
+
+body.is-loading .top-bar,
+body.is-loading .bottom-bar {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+body.is-loading .hero-editorial__eyebrow,
+body.is-loading .hero-editorial__headline,
+body.is-loading .hero-editorial__copy,
+body.is-loading .hero-metrics,
+body.is-loading .hero-editorial__cue {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.hero-editorial__eyebrow,
+.hero-editorial__headline,
+.hero-editorial__copy,
+.hero-metrics,
+.hero-editorial__cue {
+  transition: opacity 0.72s var(--ease-editorial), transform 0.84s var(--ease-editorial);
+}
+
+body:not(.is-loading) .hero-editorial__eyebrow {
+  transition-delay: 0.22s;
+}
+
+body:not(.is-loading) .hero-editorial__headline {
+  transition-delay: 0.32s;
+}
+
+body:not(.is-loading) .hero-editorial__copy {
+  transition-delay: 0.42s;
+}
+
+body:not(.is-loading) .hero-metrics {
+  transition-delay: 0.52s;
+}
+
+body:not(.is-loading) .hero-editorial__cue {
+  transition-delay: 0.62s;
+}
+
+/* =========================================================
    STAGE VIEWPORT & LOCKED 16:9 COVER FRAME
    ========================================================= */
 .stage-viewport {
@@ -768,6 +932,7 @@ body[data-mode="macro"] .macro-scrim.is-visible {
   align-items: start;
   padding: clamp(22px, 3vh, 34px) clamp(26px, 3.4vw, 48px);
   pointer-events: none;
+  transition: opacity 0.65s var(--ease-editorial) 0.2s, transform 0.65s var(--ease-editorial) 0.2s;
 }
 
 .brand-mark,

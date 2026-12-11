@@ -17,6 +17,8 @@ const state = {
 // DOM References
 const dom = {
   body: document.body,
+  introLoader: document.getElementById('introLoader'),
+  introProgressBar: document.getElementById('introProgressBar'),
   heroParallax: document.getElementById('heroParallax'),
   heroFrame: document.getElementById('heroFrame'),
   heroDayImg: document.getElementById('heroDayImg'),
@@ -84,15 +86,91 @@ function init() {
   bindEvents();
   renderBag();
   lusterEngine.start();
+  runOpeningCurtain();
+}
 
-  // Gentle 2.2-second introductory pulse of guide rings so first-time visitors
-  // immediately sense all 6 clickable pearls, then restore ultra-clean stage
-  dom.hotspotSvg.classList.add('show-guides');
-  setTimeout(() => {
-    if (!state.guidesPinned) {
-      dom.hotspotSvg.classList.remove('show-guides');
-    }
-  }, 2200);
+/**
+ * High-jewelry opening curtain:
+ * Tracks real hero + cutout readiness with a calm minimum reveal duration,
+ * lifts the velvet curtain smoothly, then triggers the 2.2s gold beacon welcome.
+ */
+function runOpeningCurtain() {
+  const startMs = performance.now();
+  const MIN_SHOW_MS = 1050;
+  const MAX_WAIT_MS = 2600;
+  let finished = false;
+
+  const setProgress = (ratio) => {
+    if (!dom.introProgressBar) return;
+    const clamped = Math.max(0.08, Math.min(1, ratio));
+    dom.introProgressBar.style.transform = `scaleX(${clamped.toFixed(3)})`;
+  };
+
+  // Smooth baseline progress while real assets decode
+  requestAnimationFrame(() => setProgress(0.32));
+
+  const waitImage = (imgEl) =>
+    new Promise((resolve) => {
+      if (!imgEl || (imgEl.complete && imgEl.naturalWidth > 0)) {
+        resolve();
+        return;
+      }
+      const done = () => resolve();
+      imgEl.addEventListener('load', done, { once: true });
+      imgEl.addEventListener('error', done, { once: true });
+    });
+
+  const thumbImgs = Array.from(dom.thumbTray.querySelectorAll('img'));
+  const totalCount = 1 + thumbImgs.length;
+  let loadedCount = 0;
+
+  const track = (promise) =>
+    promise.then(() => {
+      loadedCount += 1;
+      setProgress(0.28 + (loadedCount / totalCount) * 0.64);
+    });
+
+  const finishReveal = () => {
+    if (finished) return;
+    finished = true;
+    setProgress(1);
+
+    const elapsed = performance.now() - startMs;
+    const waitMore = Math.max(0, MIN_SHOW_MS - elapsed);
+
+    setTimeout(() => {
+      // Smoothly pull hero from 1.065 -> 1.0 as velvet curtain lifts
+      dom.heroFrame.style.transition = 'transform 1.15s cubic-bezier(0.22, 1, 0.36, 1)';
+      dom.body.classList.remove('is-loading');
+      if (dom.introLoader) {
+        dom.introLoader.classList.add('is-leaving');
+      }
+
+      // Restore normal zoom transition timing after entrance settles
+      setTimeout(() => {
+        dom.heroFrame.style.transition = '';
+      }, 1200);
+
+      // Start the 2.2s gold guide-beacon welcome right after the curtain clears!
+      setTimeout(() => {
+        if (state.mode === 'hero' && !state.guidesPinned) {
+          dom.hotspotSvg.classList.add('show-guides');
+          setTimeout(() => {
+            if (!state.guidesPinned) {
+              dom.hotspotSvg.classList.remove('show-guides');
+            }
+          }, 2200);
+        }
+      }, 650);
+    }, waitMore);
+  };
+
+  Promise.all([track(waitImage(dom.heroDayImg)), ...thumbImgs.map((im) => track(waitImage(im)))]).then(
+    finishReveal
+  );
+
+  // Hard safety cap so slow networks never stall the curtain
+  setTimeout(finishReveal, MAX_WAIT_MS);
 }
 
 /**
