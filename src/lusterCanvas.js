@@ -17,7 +17,6 @@ export class PearlLusterEngine {
     this.catalog = catalog;
 
     this.mode = 'hero';
-    this.lighting = 'day';
     this.hoveredId = null;
     this.activePiece = null;
     this.pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
@@ -164,10 +163,6 @@ export class PearlLusterEngine {
     }
   }
 
-  setLighting(lighting) {
-    this.lighting = lighting;
-  }
-
   setHovered(id) {
     if (this.hoveredId === id) return;
     this.hoveredId = id;
@@ -222,7 +217,6 @@ export class PearlLusterEngine {
     const H = this.heroCanvas.height;
     ctx.clearRect(0, 0, W, H);
 
-    const isNight = this.lighting === 'night';
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
@@ -262,8 +256,8 @@ export class PearlLusterEngine {
       hz /= hLen;
 
       // Steady hold lift (subtle, crisp, never blown out; pure additive via CSS mix-blend-mode: screen)
-      const holdLift = st.hold * (isNight ? 0.22 : 0.16);
-      const sweepStrength = isNight ? 0.62 : 0.52;
+      const holdLift = st.hold * 0.16;
+      const sweepStrength = 0.52;
       const invBand = 1 / 0.16; // exact KARMELITA bandWidth = 0.16
 
       for (let i = 0; i < activePixels.length; i++) {

@@ -4,8 +4,7 @@ import { PearlLusterEngine } from './lusterCanvas.js?v=4';
 const STORAGE_KEY = 'shanxiahu_pearl_bag_v1';
 
 const state = {
-  mode: 'hero', // 'hero' | 'macro'
-  lighting: 'day', // 'day' | 'night'
+  mode: 'hero', // 'hero' | 'zooming' | 'macro'
   hoveredId: null,
   activePieceId: null,
   guidesPinned: false,
@@ -53,8 +52,6 @@ const dom = {
   hoverBanner: document.getElementById('hoverBanner'),
   hoverTitle: document.getElementById('hoverTitle'),
   hoverMeta: document.getElementById('hoverMeta'),
-  dayBtn: document.getElementById('dayBtn'),
-  nightBtn: document.getElementById('nightBtn'),
   bagOpenBtn: document.getElementById('bagOpenBtn'),
   bagCount: document.getElementById('bagCount'),
 
@@ -103,10 +100,7 @@ function init() {
 
 function preloadHighResAssets() {
   const triggerPreload = () => {
-    const urls = [
-      './public/images/hero-night.jpeg',
-      ...PEARL_CATALOG.map((p) => p.macroImage),
-    ];
+    const urls = PEARL_CATALOG.map((p) => p.macroImage);
     urls.forEach((src) => {
       const img = new Image();
       img.decoding = 'async';
@@ -262,6 +256,7 @@ function buildXrayOverlay() {
 function setHoveredPiece(id) {
   state.hoveredId = id;
   lusterEngine.setHovered(id);
+  dom.body.classList.toggle('is-piece-hovered', Boolean(id && state.mode === 'hero'));
 
   // Update guide highlight & thumbnail elevation
   dom.hotspotSvg.querySelectorAll('.guide-group').forEach((g) => {
@@ -285,19 +280,6 @@ function setHoveredPiece(id) {
     dom.hoverMeta.textContent = piece.shortMeta;
     dom.hoverBanner.classList.add('is-visible');
   }
-}
-
-function setLighting(lighting) {
-  if (state.lighting === lighting) return;
-  state.lighting = lighting;
-  dom.body.setAttribute('data-lighting', lighting);
-  lusterEngine.setLighting(lighting);
-
-  const isDay = lighting === 'day';
-  dom.dayBtn.classList.toggle('is-active', isDay);
-  dom.dayBtn.setAttribute('aria-pressed', String(isDay));
-  dom.nightBtn.classList.toggle('is-active', !isDay);
-  dom.nightBtn.setAttribute('aria-pressed', String(!isDay));
 }
 
 let transitionTimers = [];
@@ -641,14 +623,6 @@ function renderBag() {
 // EVENT BINDINGS (POINTER PARALLAX, KEYS, BUTTONS)
 // =========================================================
 function bindEvents() {
-  dom.dayBtn.addEventListener('click', (e) => {
-    setLighting('day');
-    e.currentTarget.blur();
-  });
-  dom.nightBtn.addEventListener('click', (e) => {
-    setLighting('night');
-    e.currentTarget.blur();
-  });
   dom.brandHomeBtn.addEventListener('click', (e) => {
     returnToHero();
     e.currentTarget.blur();
