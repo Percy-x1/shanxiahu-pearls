@@ -424,6 +424,11 @@ body[data-mode="macro"] .macro-stage {
 .macro-gallery {
   position: absolute;
   inset: 0;
+  background: transparent;
+}
+
+.macro-gallery.is-switching {
+  background: #1a130f;
 }
 
 .macro-img {
@@ -442,9 +447,9 @@ body[data-mode="macro"] .macro-stage {
   transform-origin: 50% 50%;
   transform: translateY(var(--macro-ty)) scaleX(var(--flip-x)) scale(var(--macro-scale-start));
   transition:
-    opacity 0.52s var(--ease-editorial),
-    transform 0.92s var(--ease-editorial),
-    visibility 0s linear 0.52s;
+    opacity 0.16s ease-out,
+    transform 0.2s ease-out,
+    visibility 0s linear 0.16s;
   will-change: opacity, transform;
 }
 
@@ -454,8 +459,8 @@ body[data-mode="macro"] .macro-stage {
   visibility: visible;
   transform: translateY(var(--macro-ty)) scaleX(var(--flip-x)) scale(var(--macro-scale-end));
   transition:
-    opacity 0.52s var(--ease-editorial),
-    transform 0.92s var(--ease-editorial),
+    opacity 0.34s var(--ease-editorial),
+    transform 0.85s var(--ease-editorial),
     visibility 0s linear 0s;
 }
 

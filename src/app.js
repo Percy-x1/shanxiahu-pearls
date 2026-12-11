@@ -385,6 +385,7 @@ function openMacro(pieceId) {
   if (comingFromHero) {
     // STAGE 1 (0ms): Launch cinematic zoom & pan directly onto the clicked pearl
     state.mode = 'zooming';
+    dom.macroGallery.classList.remove('is-switching');
     dom.body.setAttribute('data-mode', 'zooming');
     dom.macroStage.setAttribute('data-dock', piece.dock);
     dom.macroStage.setAttribute('data-scrim', piece.scrim);
@@ -413,13 +414,17 @@ function openMacro(pieceId) {
       transitionTimers.push(tTakeover);
     });
   } else {
-    // Instant zero-stale gallery switch between dedicated permanent <img> layers
+    // Clean zero-ghosting velvet dissolve:
+    // 1. Fade old image completely out against opaque #1a130f backdrop (160ms, zero hero bleed)
+    // 2. Only once old image is 100% gone, cleanly fade in the new macro image (zero double-exposure!)
     state.mode = 'macro';
+    dom.macroGallery.classList.add('is-switching');
+    setActiveMacroImage(null);
     dom.heroFrame.style.transition = 'none';
     dom.heroFrame.style.transform = computeHeroCameraTransform(piece);
 
     whenTargetReady(() => {
-      const tDelay = setTimeout(() => {
+      const tEnter = setTimeout(() => {
         if (mySeq !== openSeq) return;
         dom.macroStage.setAttribute('data-dock', piece.dock);
         dom.macroStage.setAttribute('data-scrim', piece.scrim);
@@ -431,10 +436,10 @@ function openMacro(pieceId) {
           if (mySeq !== openSeq) return;
           dom.macroScrim.classList.add('is-visible');
           dom.detailPanel.classList.add('is-visible');
-        }, 140);
+        }, 120);
         transitionTimers.push(tReveal);
-      }, 60);
-      transitionTimers.push(tDelay);
+      }, 175);
+      transitionTimers.push(tEnter);
     });
   }
 }
@@ -471,9 +476,10 @@ function returnToHero() {
   dom.detailPanel.classList.remove('is-visible');
   dom.macroScrim.classList.remove('is-visible');
 
-  // Reverse Stage 2 (120ms): Fade macro out while pulling hero camera smoothly back to 1:1
+  // Reverse Stage 2 (120ms): Remove solid switch backing and pull hero camera smoothly back to 1:1
   const tPullBack = setTimeout(() => {
     state.mode = 'zooming';
+    dom.macroGallery.classList.remove('is-switching');
     dom.body.setAttribute('data-mode', 'zooming');
     dom.macroStage.setAttribute('aria-hidden', 'true');
     setActiveMacroImage(null);
