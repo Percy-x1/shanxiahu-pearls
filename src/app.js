@@ -120,7 +120,7 @@ function buildEraseLayer() {
   const bothImg = document.createElement('img');
   bothImg.className = 'erase-patch';
   bothImg.dataset.eraseId = 'wrist-both';
-  bothImg.src = './public/images/erase/wrist-both.png?v=1';
+  bothImg.src = './public/images/erase/wrist-both.png?v=7';
   bothImg.alt = '';
   bothImg.draggable = false;
   bothImg.decoding = 'async';
