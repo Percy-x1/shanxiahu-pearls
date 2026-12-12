@@ -1,4 +1,4 @@
-import { PEARL_CATALOG } from './catalog.js?v=4';
+import { PEARL_CATALOG } from './catalog.js?v=7';
 import { PearlLusterEngine } from './lusterCanvas.js?v=4';
 
 const STORAGE_KEY = 'shanxiahu_pearl_bag_v1';
@@ -12,6 +12,8 @@ const state = {
   bagOpen: false,
   macroOpenedAt: 0,
   worn: new Set(PEARL_CATALOG.map((p) => p.id)),
+  wearSequenceTimers: [],
+  wearSequenceTarget: null, // null | 'on' | 'off'
   bag: loadBag(),
 };
 
@@ -349,7 +351,14 @@ function buildThumbTray() {
   });
 }
 
+function cancelWearSequence() {
+  state.wearSequenceTimers.forEach((id) => clearTimeout(id));
+  state.wearSequenceTimers = [];
+  state.wearSequenceTarget = null;
+}
+
 function togglePieceWorn(pieceId) {
+  cancelWearSequence();
   if (state.worn.has(pieceId)) {
     state.worn.delete(pieceId);
     lusterEngine.clearPiece(pieceId);
@@ -369,21 +378,56 @@ function togglePieceWorn(pieceId) {
 }
 
 function toggleAllWorn() {
-  if (state.worn.size > 0) {
-    PEARL_CATALOG.forEach((p) => {
-      state.worn.delete(p.id);
-      lusterEngine.clearPiece(p.id);
-    });
-  } else {
-    PEARL_CATALOG.forEach((p, idx) => {
-      state.worn.add(p.id);
-      setTimeout(() => {
-        if (state.worn.has(p.id)) lusterEngine.triggerSweep(p.id);
-      }, 80 + idx * 75);
-    });
-  }
+  const target =
+    state.wearSequenceTarget !== null
+      ? state.wearSequenceTarget === 'off'
+        ? 'on'
+        : 'off'
+      : state.worn.size > 0
+        ? 'off'
+        : 'on';
+
+  cancelWearSequence();
+  state.wearSequenceTarget = target;
   setHoveredPiece(null);
-  syncWornUI();
+
+  const queue =
+    target === 'on'
+      ? PEARL_CATALOG.filter((p) => !state.worn.has(p.id))
+      : [...PEARL_CATALOG].reverse().filter((p) => state.worn.has(p.id));
+
+  if (queue.length === 0) {
+    state.wearSequenceTarget = null;
+    syncWornUI();
+    return;
+  }
+
+  const STEP_MS = 240;
+  queue.forEach((piece, idx) => {
+    const applyStep = () => {
+      if (target === 'on') {
+        state.worn.add(piece.id);
+        const sheenTimer = setTimeout(() => {
+          if (state.worn.has(piece.id)) lusterEngine.triggerSweep(piece.id);
+        }, 90);
+        state.wearSequenceTimers.push(sheenTimer);
+      } else {
+        state.worn.delete(piece.id);
+        lusterEngine.clearPiece(piece.id);
+      }
+      if (idx === queue.length - 1) {
+        state.wearSequenceTarget = null;
+      }
+      syncWornUI();
+    };
+
+    if (idx === 0) {
+      applyStep();
+    } else {
+      const stepTimer = setTimeout(applyStep, idx * STEP_MS);
+      state.wearSequenceTimers.push(stepTimer);
+    }
+  });
 }
 
 function syncWornUI() {
@@ -419,7 +463,13 @@ function syncWornUI() {
   }
 
   if (dom.wearAllToggleBtn) {
-    dom.wearAllToggleBtn.textContent = state.worn.size > 0 ? '全部摘下' : '全套佩戴';
+    if (state.wearSequenceTarget === 'off') {
+      dom.wearAllToggleBtn.textContent = '全套佩戴';
+    } else if (state.wearSequenceTarget === 'on') {
+      dom.wearAllToggleBtn.textContent = '全部摘下';
+    } else {
+      dom.wearAllToggleBtn.textContent = state.worn.size > 0 ? '全部摘下' : '全套佩戴';
+    }
   }
 
   if (state.isXray) {
@@ -563,6 +613,7 @@ function openMacro(pieceId) {
   const targetImg = macroImgMap.get(pieceId);
   if (!piece || !targetImg) return;
 
+  cancelWearSequence();
   clearTransitionTimers();
   const mySeq = ++openSeq;
 
@@ -678,6 +729,7 @@ function syncAddToBagButton(pieceId) {
 
 function returnToHero() {
   if (state.mode === 'hero') return;
+  cancelWearSequence();
   clearTransitionTimers();
   openSeq += 1;
 
