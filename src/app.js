@@ -81,6 +81,7 @@ const lusterEngine = new PearlLusterEngine(
 // =========================================================
 const macroImgMap = new Map();
 const eraseImgMap = new Map();
+let wristBothPatch = null;
 
 function init() {
   buildEraseLayer();
@@ -114,6 +115,21 @@ function buildEraseLayer() {
     dom.eraseLayer.appendChild(img);
     eraseImgMap.set(piece.id, img);
   });
+
+  // Seamless combined wrist patch (zero internal split seam when BOTH wrist bracelets are off)
+  const bothImg = document.createElement('img');
+  bothImg.className = 'erase-patch';
+  bothImg.dataset.eraseId = 'wrist-both';
+  bothImg.src = './public/images/erase/wrist-both.png?v=1';
+  bothImg.alt = '';
+  bothImg.draggable = false;
+  bothImg.decoding = 'async';
+  bothImg.style.left = '54.0074%';
+  bothImg.style.top = '61.1765%';
+  bothImg.style.width = '14.0074%';
+  bothImg.style.height = '17.5163%';
+  dom.eraseLayer.appendChild(bothImg);
+  wristBothPatch = bothImg;
 }
 
 /**
@@ -396,6 +412,11 @@ function syncWornUI() {
       thumb.title = isWorn ? `${piece.name} · 点击摘下` : `${piece.name} · 已摘下，点击重新佩戴`;
     }
   });
+
+  if (wristBothPatch) {
+    const bothWristOff = !state.worn.has('bracelet-baby') && !state.worn.has('bracelet-baroque');
+    wristBothPatch.classList.toggle('is-erased', bothWristOff);
+  }
 
   if (dom.wearAllToggleBtn) {
     dom.wearAllToggleBtn.textContent = state.worn.size > 0 ? '全部摘下' : '全套佩戴';
