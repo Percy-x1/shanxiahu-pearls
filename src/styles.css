@@ -1161,11 +1161,6 @@ body[data-mode="macro"] .bottom-bar {
   transform: scale(1.12);
 }
 
-.wear-toggle-btn {
-  padding-left: 16px;
-  border-left: 1px solid rgba(246, 241, 233, 0.22);
-}
-
 .bottom-right-controls {
   pointer-events: auto;
   display: flex;
