@@ -1,4 +1,4 @@
-import { PEARL_CATALOG } from './catalog.js?v=7';
+import { PEARL_CATALOG } from './catalog.js?v=8';
 import { PearlLusterEngine } from './lusterCanvas.js?v=4';
 
 const STORAGE_KEY = 'shanxiahu_pearl_bag_v1';
