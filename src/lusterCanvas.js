@@ -167,13 +167,29 @@ export class PearlLusterEngine {
     if (this.hoveredId === id) return;
     this.hoveredId = id;
     if (id) {
-      const st = this.pieceStates.get(id);
-      if (st) {
-        // Trigger fresh KARMELITA 700ms diagonal glint sweep on hover enter
-        st.sweepActive = true;
-        st.sweepElapsed = 0;
-        st.sweepPos = -0.2;
-      }
+      this.triggerSweep(id);
+    }
+  }
+
+  triggerSweep(id) {
+    const st = this.pieceStates.get(id);
+    if (st) {
+      // Trigger fresh KARMELITA 700ms diagonal glint sweep
+      st.sweepActive = true;
+      st.sweepElapsed = 0;
+      st.sweepPos = -0.2;
+    }
+  }
+
+  clearPiece(id) {
+    const st = this.pieceStates.get(id);
+    if (st) {
+      st.hold = 0;
+      st.sweepActive = false;
+      st.sweepPos = 1.5;
+    }
+    if (this.hoveredId === id) {
+      this.hoveredId = null;
     }
   }
 

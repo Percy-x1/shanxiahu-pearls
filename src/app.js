@@ -11,6 +11,7 @@ const state = {
   isXray: false,
   bagOpen: false,
   macroOpenedAt: 0,
+  worn: new Set(PEARL_CATALOG.map((p) => p.id)),
   bag: loadBag(),
 };
 
@@ -22,6 +23,7 @@ const dom = {
   heroParallax: document.getElementById('heroParallax'),
   heroFrame: document.getElementById('heroFrame'),
   heroDayImg: document.getElementById('heroDayImg'),
+  eraseLayer: document.getElementById('eraseLayer'),
   hotspotSvg: document.getElementById('hotspotSvg'),
   xrayOverlay: document.getElementById('xrayOverlay'),
   heroLusterCanvas: document.getElementById('heroLusterCanvas'),
@@ -57,6 +59,7 @@ const dom = {
   thumbTray: document.getElementById('thumbTray'),
   guideToggleBtn: document.getElementById('guideToggleBtn'),
   guideToggleLabel: document.getElementById('guideToggleLabel'),
+  wearAllToggleBtn: document.getElementById('wearAllToggleBtn'),
 
   bagBackdrop: document.getElementById('bagBackdrop'),
   bagDrawer: document.getElementById('bagDrawer'),
@@ -77,16 +80,40 @@ const lusterEngine = new PearlLusterEngine(
 // INITIALIZATION
 // =========================================================
 const macroImgMap = new Map();
+const eraseImgMap = new Map();
 
 function init() {
+  buildEraseLayer();
   buildHotspots();
   buildThumbTray();
   buildMacroGallery();
   buildXrayOverlay();
   bindEvents();
+  syncWornUI();
   renderBag();
   lusterEngine.start();
   runOpeningCurtain();
+}
+
+function buildEraseLayer() {
+  dom.eraseLayer.innerHTML = '';
+  eraseImgMap.clear();
+  PEARL_CATALOG.forEach((piece) => {
+    if (!piece.eraseImage || !piece.eraseBox) return;
+    const img = document.createElement('img');
+    img.className = 'erase-patch';
+    img.dataset.eraseId = piece.id;
+    img.src = piece.eraseImage;
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+    img.style.left = `${(piece.eraseBox.x * 100).toFixed(4)}%`;
+    img.style.top = `${(piece.eraseBox.y * 100).toFixed(4)}%`;
+    img.style.width = `${(piece.eraseBox.w * 100).toFixed(4)}%`;
+    img.style.height = `${(piece.eraseBox.h * 100).toFixed(4)}%`;
+    dom.eraseLayer.appendChild(img);
+    eraseImgMap.set(piece.id, img);
+  });
 }
 
 /**
@@ -283,10 +310,11 @@ function buildThumbTray() {
   PEARL_CATALOG.forEach((piece) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'thumb-item';
+    btn.className = 'thumb-item is-on';
     btn.dataset.pieceId = piece.id;
-    btn.title = `${piece.name} · ${piece.priceFormatted}`;
-    btn.setAttribute('aria-label', `查看${piece.name}微距详情`);
+    btn.setAttribute('aria-pressed', 'true');
+    btn.title = `${piece.name} · 点击开关佩戴`;
+    btn.setAttribute('aria-label', `切换佩戴或摘下${piece.name}`);
 
     const img = document.createElement('img');
     img.src = piece.thumbImage;
@@ -294,12 +322,88 @@ function buildThumbTray() {
     img.draggable = false;
     btn.appendChild(img);
 
-    btn.addEventListener('mouseenter', () => setHoveredPiece(piece.id));
+    btn.addEventListener('mouseenter', () => setHoveredPiece(piece.id, 'tray'));
     btn.addEventListener('mouseleave', () => setHoveredPiece(null));
-    btn.addEventListener('click', () => openMacro(piece.id));
+    btn.addEventListener('click', (e) => {
+      togglePieceWorn(piece.id);
+      e.currentTarget.blur();
+    });
 
     dom.thumbTray.appendChild(btn);
   });
+}
+
+function togglePieceWorn(pieceId) {
+  if (state.worn.has(pieceId)) {
+    state.worn.delete(pieceId);
+    lusterEngine.clearPiece(pieceId);
+  } else {
+    state.worn.add(pieceId);
+    // Celebratory subtle sheen sweep as the pearl reappears on the model!
+    setTimeout(() => {
+      if (state.worn.has(pieceId)) {
+        lusterEngine.triggerSweep(pieceId);
+      }
+    }, 90);
+  }
+  syncWornUI();
+  if (state.hoveredId === pieceId) {
+    setHoveredPiece(pieceId, 'tray');
+  }
+}
+
+function toggleAllWorn() {
+  if (state.worn.size > 0) {
+    PEARL_CATALOG.forEach((p) => {
+      state.worn.delete(p.id);
+      lusterEngine.clearPiece(p.id);
+    });
+  } else {
+    PEARL_CATALOG.forEach((p, idx) => {
+      state.worn.add(p.id);
+      setTimeout(() => {
+        if (state.worn.has(p.id)) lusterEngine.triggerSweep(p.id);
+      }, 80 + idx * 75);
+    });
+  }
+  setHoveredPiece(null);
+  syncWornUI();
+}
+
+function syncWornUI() {
+  PEARL_CATALOG.forEach((piece) => {
+    const isWorn = state.worn.has(piece.id);
+    const patch = eraseImgMap.get(piece.id);
+    if (patch) {
+      patch.classList.toggle('is-erased', !isWorn);
+    }
+
+    const poly = dom.hotspotSvg.querySelector(`.hotspot-hit[data-piece-id="${piece.id}"]`);
+    if (poly) {
+      poly.classList.toggle('is-unworn', !isWorn);
+      poly.setAttribute('tabindex', isWorn ? '0' : '-1');
+    }
+
+    const guide = dom.hotspotSvg.querySelector(`.guide-group[data-guide-id="${piece.id}"]`);
+    if (guide) {
+      guide.classList.toggle('is-unworn', !isWorn);
+    }
+
+    const thumb = dom.thumbTray.querySelector(`.thumb-item[data-piece-id="${piece.id}"]`);
+    if (thumb) {
+      thumb.classList.toggle('is-on', isWorn);
+      thumb.setAttribute('aria-pressed', String(isWorn));
+      thumb.title = isWorn ? `${piece.name} · 点击摘下` : `${piece.name} · 已摘下，点击重新佩戴`;
+    }
+  });
+
+  if (dom.wearAllToggleBtn) {
+    dom.wearAllToggleBtn.textContent = state.worn.size > 0 ? '全部摘下' : '全套佩戴';
+  }
+
+  if (state.isXray) {
+    buildXrayOverlay();
+  }
 }
 
 function buildXrayOverlay() {
@@ -319,6 +423,7 @@ function buildXrayOverlay() {
     frameRect.width > 0 ? Math.min(94, ((window.innerWidth - frameRect.left - 110) / frameRect.width) * 100) : 88;
 
   PEARL_CATALOG.forEach((piece) => {
+    if (!state.worn.has(piece.id)) return;
     const clampedX = Math.max(minVisiblePct, Math.min(maxVisiblePct, piece.xrayPos.x));
     const x1 = piece.center.x * 16;
     const y1 = piece.center.y * 9;
@@ -356,17 +461,18 @@ function buildXrayOverlay() {
 // =========================================================
 // INTERACTIVE STATE HANDLERS
 // =========================================================
-function setHoveredPiece(id) {
+function setHoveredPiece(id, source = 'canvas') {
+  const isWorn = id ? state.worn.has(id) : false;
   state.hoveredId = id;
-  lusterEngine.setHovered(id);
+  lusterEngine.setHovered(isWorn ? id : null);
   dom.body.classList.toggle('is-piece-hovered', Boolean(id && state.mode === 'hero'));
 
   // Update guide highlight & thumbnail elevation
   dom.hotspotSvg.querySelectorAll('.guide-group').forEach((g) => {
-    g.classList.toggle('is-hovered', g.getAttribute('data-guide-id') === id);
+    g.classList.toggle('is-hovered', isWorn && g.getAttribute('data-guide-id') === id);
   });
   dom.hotspotSvg.querySelectorAll('.hotspot-hit').forEach((p) => {
-    p.classList.toggle('is-active', p.getAttribute('data-piece-id') === id);
+    p.classList.toggle('is-active', isWorn && p.getAttribute('data-piece-id') === id);
   });
   dom.thumbTray.querySelectorAll('.thumb-item').forEach((el) => {
     el.classList.toggle('is-hovered', el.dataset.pieceId === id);
@@ -380,7 +486,11 @@ function setHoveredPiece(id) {
   const piece = PEARL_CATALOG.find((p) => p.id === id);
   if (piece) {
     dom.hoverTitle.textContent = piece.name;
-    dom.hoverMeta.textContent = piece.shortMeta;
+    dom.hoverMeta.textContent = isWorn
+      ? piece.shortMeta
+      : source === 'tray'
+        ? `${piece.brand} · 已摘下 · 点击缩略图重新佩戴`
+        : piece.shortMeta;
     dom.hoverBanner.classList.add('is-visible');
   }
 }
@@ -754,6 +864,10 @@ function bindEvents() {
   });
   dom.guideToggleBtn.addEventListener('click', (e) => {
     toggleGuides();
+    e.currentTarget.blur();
+  });
+  dom.wearAllToggleBtn.addEventListener('click', (e) => {
+    toggleAllWorn();
     e.currentTarget.blur();
   });
 

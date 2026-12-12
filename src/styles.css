@@ -286,6 +286,26 @@ body[data-mode="macro"] .hero-stage {
   pointer-events: none;
 }
 
+.erase-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.erase-patch {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 0.36s var(--ease-editorial);
+}
+
+.erase-patch.is-erased {
+  opacity: 1;
+}
+
 /* =========================================================
    HERO-LEFT QUIET-LUXURY EDITORIAL INTRO
    ========================================================= */
@@ -460,13 +480,18 @@ body[data-mode="macro"] .hero-editorial {
   outline: none;
 }
 
+.hotspot-hit.is-unworn {
+  pointer-events: none;
+  cursor: default;
+}
+
 .guide-group {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.55s var(--ease-editorial);
 }
 
-.hotspot-svg.show-guides .guide-group {
+.hotspot-svg.show-guides .guide-group:not(.is-unworn) {
   opacity: 1;
 }
 
@@ -1088,13 +1113,24 @@ body[data-mode="macro"] .bottom-bar {
   height: 46px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid rgba(246, 241, 233, 0.28);
+  border: 1px solid rgba(246, 241, 233, 0.32);
   background: rgba(20, 15, 11, 0.45);
   box-shadow: 0 6px 20px rgba(10, 7, 5, 0.35);
+  opacity: 1;
   transition:
-    transform 0.38s var(--ease-editorial),
-    border-color 0.3s ease,
-    box-shadow 0.38s var(--ease-editorial);
+    transform 0.36s var(--ease-editorial),
+    border-color 0.28s ease,
+    box-shadow 0.36s var(--ease-editorial),
+    opacity 0.32s ease,
+    filter 0.32s ease;
+}
+
+.thumb-item:not(.is-on) {
+  opacity: 0.3;
+  filter: grayscale(0.55) brightness(0.88);
+  transform: scale(0.92);
+  border-color: rgba(246, 241, 233, 0.18);
+  box-shadow: none;
 }
 
 .thumb-item img {
@@ -1108,14 +1144,26 @@ body[data-mode="macro"] .bottom-bar {
 
 .thumb-item:hover,
 .thumb-item.is-hovered {
+  opacity: 1;
   transform: translateY(-5px) scale(1.09);
   border-color: var(--gold);
   box-shadow: 0 10px 26px rgba(10, 7, 5, 0.5), 0 0 0 3px rgba(228, 201, 155, 0.16);
 }
 
+.thumb-item:not(.is-on):hover {
+  opacity: 0.72;
+  filter: grayscale(0.25) brightness(0.96);
+  transform: translateY(-3px) scale(1.02);
+}
+
 .thumb-item:hover img,
 .thumb-item.is-hovered img {
   transform: scale(1.12);
+}
+
+.wear-toggle-btn {
+  padding-left: 16px;
+  border-left: 1px solid rgba(246, 241, 233, 0.22);
 }
 
 .bottom-right-controls {

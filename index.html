@@ -53,6 +53,9 @@
               draggable="false"
             />
 
+            <!-- Pixel-locked feathered bare-skin/dress patches for toggling individual pieces ON/OFF -->
+            <div id="eraseLayer" class="erase-layer" aria-hidden="true"></div>
+
             <!-- Ambient Pearl Orient & Luster Canvas -->
             <canvas id="heroLusterCanvas" class="luster-canvas" width="2048" height="1152" aria-hidden="true"></canvas>
 
@@ -97,7 +100,7 @@
 
           <p class="hero-editorial__cue">
             <span class="cue-dot" aria-hidden="true"></span>
-            轻触模特首饰或下方缩略图，开启 4K 微距赏鉴
+            点模特首饰看 4K 微距 · 点下方缩略图随心摘戴
           </p>
         </aside>
       </section>
@@ -208,10 +211,13 @@
       <div id="thumbTray" class="thumb-tray" aria-label="精选六件珍珠首饰导航"></div>
 
       <div class="bottom-right-controls">
-        <span class="space-hint" title="长按空格键查看全套珠径标尺与品牌导览">按住 SPACE 鉴赏透视</span>
+        <span class="space-hint" title="长按空格键查看当前佩戴珠径标尺与品牌导览">按住 SPACE 鉴赏透视</span>
         <button id="guideToggleBtn" type="button" class="text-ctrl-btn" aria-pressed="false">
           <span class="guide-indicator" aria-hidden="true"></span>
           <span id="guideToggleLabel">显示导览点</span>
+        </button>
+        <button id="wearAllToggleBtn" type="button" class="text-ctrl-btn wear-toggle-btn">
+          全部摘下
         </button>
       </div>
     </footer>
