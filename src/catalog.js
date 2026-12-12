@@ -125,7 +125,7 @@ export const PEARL_CATALOG = [
     thumbImage: './public/images/thumbs/brooch.jpg?v=hero1',
     cutoutImage: './public/images/cutouts/brooch.png',
     cutoutBox: { x: 0.7080882, y: 0.5816994, w: 0.05992647, h: 0.13529412 },
-    eraseImage: './public/images/erase/brooch.png',
+    eraseImage: './public/images/erase/brooch.png?v=2',
     eraseBox: { x: 0.698162, y: 0.571895, w: 0.077941, h: 0.154902 },
     sheenTint: [255, 238, 198],
     dock: 'left',
